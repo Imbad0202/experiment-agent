@@ -59,6 +59,15 @@ class RunModeTextTest(unittest.TestCase):
         self.assertNotIn("Never touch raw participant data", skill)
         self.assertNotIn("SOLID", skill)
 
+    def test_manage_agent_safety_rule_matches_skill_wording(self):
+        agent = read("agents/study_manager_agent.md")
+        section = agent.split("## Safety Rules", 1)[1]
+        rule_2 = section.split("\n2. ", 1)[1].split("\n3. ", 1)[0]
+        self.assertIn("Never read raw participant data into the conversation", rule_2)
+        self.assertNotIn("Never touch raw participant data", rule_2)
+        self.assertNotIn("never runs scripts", rule_2)
+        self.assertIn("only runs this skill's read-only study state checker", rule_2)
+
 
 class HandoffTextTest(unittest.TestCase):
     def test_ars_guide_does_not_suggest_skipping_the_question(self):
