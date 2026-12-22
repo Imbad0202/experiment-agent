@@ -96,10 +96,10 @@ class ParticipantDataCheckTest(unittest.TestCase):
         ("agents/study_manager_agent.md",
          "**State-changing turn rule:**", "## Safety Rules"),
         ("references/study_state_protocol.md",
-         "<!-- INLINE-FROM-SPEC: State-changing turn rule -->",
+         "\n## State-changing turn rule\n",
          "<!-- /INLINE-FROM-SPEC: State-changing turn rule -->"),
         ("docs/specs/2026-05-02-session-resume-design.md",
-         "### State-changing turn rule",
+         "\n### State-changing turn rule\n",
          "<!-- /ALSO-INLINED-IN: State-changing turn rule -->"),
     )
 
@@ -107,6 +107,7 @@ class ParticipantDataCheckTest(unittest.TestCase):
     SYNC_COMMENTS = {
         "agents/study_manager_agent.md": "",
         "references/study_state_protocol.md":
+            "<!-- INLINE-FROM-SPEC: State-changing turn rule -->\n"
             "<!-- spec source: docs/specs/2026-05-02-session-resume-design.md "
             '"State-changing turn rule" section -->',
         "docs/specs/2026-05-02-session-resume-design.md":
