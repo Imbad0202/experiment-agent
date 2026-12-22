@@ -59,6 +59,104 @@ class RunModeTextTest(unittest.TestCase):
         self.assertNotIn("Never touch raw participant data", skill)
         self.assertNotIn("SOLID", skill)
 
+    def test_manage_agent_safety_rule_matches_skill_wording(self):
+        agent = read("agents/study_manager_agent.md")
+        section = agent.split("## Safety Rules", 1)[1]
+        rule_2 = section.split("\n2. ", 1)[1].split("\n3. ", 1)[0].strip()
+        self.assertEqual(
+            rule_2,
+            "**Never read raw participant data into the conversation** "
+            "— only track metadata (counts, rates, completion percentages). "
+            "One exception: reading the study state artifact, as RESUME, "
+            "PERSIST and status checks require, can load such data that it "
+            "already holds. Never add more to it (see \"Participant data "
+            "check\" under PERSIST).",
+        )
+
+
+class ParticipantDataCheckTest(unittest.TestCase):
+    """#13: manage keeps participant data out of new artifact content."""
+
+    # The full text, so that a changed condition fails in every file.
+    CHECK = (
+        "**Participant data check (do this first).** Before you decide whether the\n"
+        "turn is state-changing, leave data about individual participants out of what\n"
+        "you would add to the artifact: their words or answers, names, contact\n"
+        "details, participant IDs, and individual scores. Study-level counts and\n"
+        "problems with running the study may stay. Then decide from what is left. If\n"
+        "nothing is left, do not write, even for a TRACK note or when in doubt. Each\n"
+        "time you leave something out, tell the user what kind of data it was, without\n"
+        "repeating it. If a required field would hold such data, such as a `study_id`\n"
+        "that is a participant's ID, ask the user for another value before you write.\n"
+        "The check covers new content only: update fields as usual, and do not remove\n"
+        "or rewrite earlier entries because of it.\n"
+    )
+    # The state-changing turn rule in each file: (path, section start, section end)
+    SECTIONS = (
+        ("agents/study_manager_agent.md",
+         "**State-changing turn rule:**", "## Safety Rules"),
+        ("references/study_state_protocol.md",
+         "<!-- INLINE-FROM-SPEC: State-changing turn rule -->",
+         "<!-- /INLINE-FROM-SPEC: State-changing turn rule -->"),
+        ("docs/specs/2026-05-02-session-resume-design.md",
+         "### State-changing turn rule",
+         "<!-- /ALSO-INLINED-IN: State-changing turn rule -->"),
+    )
+
+    def section(self, path, start, end):
+        text = read(path)
+        self.assertEqual(text.count(start), 1, path)
+        rest = text.split(start, 1)[1]
+        self.assertIn(end, rest, path)
+        return rest.split(end, 1)[0]
+
+    def test_same_check_comes_first_in_all_three_turn_rules(self):
+        for path, start, end in self.SECTIONS:
+            with self.subTest(path=path):
+                section = self.section(path, start, end)
+                self.assertEqual(section.count(self.CHECK), 1)
+                self.assertLess(section.index(self.CHECK),
+                                section.index("The user provides a new fact"))
+
+    def test_plan_checks_the_study_id_before_showing_it(self):
+        plan = self.section("agents/study_manager_agent.md",
+                            "### 1. PLAN", "### 2. ETHICS")
+        check = (
+            "If the study_id the user gives holds data about an individual participant\n"
+            '(see "Participant data check" under PERSIST), ask for a different one without\n'
+            "repeating it, before you show a slug or a path.\n"
+        )
+        self.assertEqual(plan.count(check), 1)
+        for shown in ("Slug normalized to", "I'll store study state at"):
+            self.assertLess(plan.index(check), plan.index(shown), shown)
+
+    def test_resume_still_loads_the_full_context(self):
+        # The whole list: PERSIST rewrites the file, so nothing may be skipped.
+        resume = self.section("agents/study_manager_agent.md",
+                              "**Build resume context:**\n\n",
+                              "\n\nTake the current `ethics_status`")
+        self.assertEqual(
+            resume + "\n",
+            "Read into your working memory:\n"
+            "- All frontmatter (full)\n"
+            "- Protocol Summary section (full)\n"
+            "- Ethics Checklist Status YAML block (full — includes both the `items` list AND the `irb` block; both are required to derive `ethics_status` correctly)\n"
+            "- `track_summary` block (full — all structured fields plus narrative if present)\n"
+            "- The last 5 entries from TRACK Log `events` (NOT the full log; full log\n"
+            "  stays on disk for audit — a multi-month study can accumulate hundreds\n"
+            "  of events, which would blow context on every resume)\n",
+        )
+
+    def test_skill_rule_6_allows_the_artifact_read_only(self):
+        rule_6 = next(line for line in read("SKILL.md").splitlines()
+                      if line.startswith("| 6 | Never read raw participant data"))
+        self.assertTrue(rule_6.endswith(
+            "after the checks in `agents/code_runner_agent.md`. "
+            "`manage` can load such data when it reads a study state artifact "
+            "that already holds it, and never adds more to the artifact (see "
+            '"Participant data check" in `agents/study_manager_agent.md`) |'
+        ), rule_6)
+
 
 class HandoffTextTest(unittest.TestCase):
     def test_ars_guide_does_not_suggest_skipping_the_question(self):

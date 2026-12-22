@@ -170,7 +170,7 @@ Plan mode outputs use separate templates and also carry Material Passport:
 | 3 | Never auto-kill except hard timeout — notify before kill |
 | 4 | Monitor only user-specified output paths |
 | 5 | Never upload data to external services |
-| 6 | Never read raw participant data into the conversation — track metadata only (counts, rates). `run` can start the user's own script on such data after the checks in `agents/code_runner_agent.md` |
+| 6 | Never read raw participant data into the conversation — track metadata only (counts, rates). `run` can start the user's own script on such data after the checks in `agents/code_runner_agent.md`. `manage` can load such data when it reads a study state artifact that already holds it, and never adds more to the artifact (see "Participant data check" in `agents/study_manager_agent.md`) |
 | 7 | Never send notifications to study participants |
 | 8 | Power analysis uses conservative estimates |
 | 9 | Statistical interpretation is descriptive — does not draw conclusions for user |
