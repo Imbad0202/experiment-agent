@@ -77,8 +77,20 @@ class RunModeTextTest(unittest.TestCase):
 class ParticipantDataCheckTest(unittest.TestCase):
     """#13: manage keeps participant data out of new artifact content."""
 
-    START = "**Participant data check (do this first).**"
-    END = "or rewrite earlier entries because of it.\n"
+    # The full text, so that a changed condition fails in every file.
+    CHECK = (
+        "**Participant data check (do this first).** Before you decide whether the\n"
+        "turn is state-changing, leave data about individual participants out of what\n"
+        "you would add to the artifact: their words or answers, names, contact\n"
+        "details, participant IDs, and individual scores. Study-level counts and\n"
+        "problems with running the study may stay. Then decide from what is left. If\n"
+        "nothing is left, do not write, even for a TRACK note or when in doubt. Each\n"
+        "time you leave something out, tell the user what kind of data it was, without\n"
+        "repeating it. If a required field would hold such data, such as a `study_id`\n"
+        "that is a participant's ID, ask the user for another value before you write.\n"
+        "The check covers new content only: update fields as usual, and do not remove\n"
+        "or rewrite earlier entries because of it.\n"
+    )
     # The state-changing turn rule in each file: (path, section start, section end)
     SECTIONS = (
         ("agents/study_manager_agent.md",
@@ -96,51 +108,44 @@ class ParticipantDataCheckTest(unittest.TestCase):
         self.assertEqual(text.count(start), 1, path)
         return text.split(start, 1)[1].split(end, 1)[0]
 
-    def check_text(self, path, start, end):
-        section = self.section(path, start, end)
-        self.assertEqual(section.count(self.START), 1, path)
-        self.assertIn(self.END, section, path)
-        body = section.split(self.START, 1)[1].split(self.END, 1)[0]
-        # The check comes before the list that decides whether to write.
-        self.assertLess(section.index(self.START),
-                        section.index("The user provides a new fact"), path)
-        return body
+    def test_same_check_comes_first_in_all_three_turn_rules(self):
+        for path, start, end in self.SECTIONS:
+            with self.subTest(path=path):
+                section = self.section(path, start, end)
+                self.assertEqual(section.count(self.CHECK), 1)
+                self.assertLess(section.index(self.CHECK),
+                                section.index("The user provides a new fact"))
 
-    def test_same_check_in_all_three_state_changing_turn_rules(self):
-        bodies = [self.check_text(*s) for s in self.SECTIONS]
-        self.assertEqual(bodies[0], bodies[1])
-        self.assertEqual(bodies[0], bodies[2])
-
-    def test_check_covers_the_cases_that_conflict_with_other_rules(self):
-        body = " ".join(self.check_text(*self.SECTIONS[0]).split())
-        for part in (
-            "Then decide from what is left.",
-            "do not write, even for a TRACK note or when in doubt",
-            "tell the user what kind of data it was, without repeating it",
-            "ask the user for another value before you write",
-            "covers new content only: update fields as usual",
-        ):
-            self.assertIn(part, body)
+    def test_plan_checks_the_study_id_before_showing_it(self):
+        plan = self.section("agents/study_manager_agent.md",
+                            "### 1. PLAN", "### 2. ETHICS")
+        ask = "ask for a different one without repeating it, before\nyou show a slug or a path"
+        self.assertIn("If the study_id the user gives identifies a participant", plan)
+        self.assertIn(ask, plan)
+        self.assertLess(plan.index(ask), plan.index("Slug normalized to"))
 
     def test_resume_still_loads_the_full_context(self):
         resume = self.section("agents/study_manager_agent.md",
                               "**Build resume context:**",
                               "**Confirm to user (one line):**")
-        for part in (
-            "- All frontmatter (full)",
-            "- Protocol Summary section (full)",
+        self.assertIn(
+            "Read into your working memory:\n"
+            "- All frontmatter (full)\n"
+            "- Protocol Summary section (full)\n"
             "- Ethics Checklist Status YAML block (full",
-            "- `track_summary` block (full",
-            "- The last 5 entries from TRACK Log `events` (NOT the full log",
-        ):
-            self.assertIn(part, resume)
+            resume,
+        )
+        self.assertIn("- `track_summary` block (full", resume)
+        self.assertIn("- The last 5 entries from TRACK Log `events` (NOT the full log", resume)
 
     def test_skill_rule_6_allows_the_artifact_read_only(self):
-        skill = read("SKILL.md")
-        rule_6 = next(line for line in skill.splitlines()
+        rule_6 = next(line for line in read("SKILL.md").splitlines()
                       if line.startswith("| 6 | Never read raw participant data"))
-        self.assertIn("reads a study state artifact that already holds it", rule_6)
-        self.assertIn("never adds more to the artifact", rule_6)
+        self.assertIn(
+            "`manage` can load such data when it reads a study state artifact "
+            "that already holds it, and never adds more to the artifact",
+            rule_6,
+        )
 
 
 class HandoffTextTest(unittest.TestCase):
