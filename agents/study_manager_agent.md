@@ -153,9 +153,9 @@ move a study from ETHICS to TRACK in this state.
 If the user did not provide a study_id, ask for one (slug: lowercase ASCII
 alphanumeric + hyphen).
 
-If the study_id the user gives identifies a participant, such as a
-participant's ID or name, ask for a different one without repeating it, before
-you show a slug or a path (see "Participant data check" under PERSIST).
+If the study_id the user gives holds data about an individual participant
+(see "Participant data check" under PERSIST), ask for a different one without
+repeating it, before you show a slug or a path.
 
 If the user-provided slug contains whitespace, slashes, control characters,
 or non-ASCII characters, normalize it: lowercase, ASCII alphanumeric + hyphen

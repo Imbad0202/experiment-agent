@@ -106,7 +106,9 @@ class ParticipantDataCheckTest(unittest.TestCase):
     def section(self, path, start, end):
         text = read(path)
         self.assertEqual(text.count(start), 1, path)
-        return text.split(start, 1)[1].split(end, 1)[0]
+        rest = text.split(start, 1)[1]
+        self.assertIn(end, rest, path)
+        return rest.split(end, 1)[0]
 
     def test_same_check_comes_first_in_all_three_turn_rules(self):
         for path, start, end in self.SECTIONS:
@@ -119,33 +121,41 @@ class ParticipantDataCheckTest(unittest.TestCase):
     def test_plan_checks_the_study_id_before_showing_it(self):
         plan = self.section("agents/study_manager_agent.md",
                             "### 1. PLAN", "### 2. ETHICS")
-        ask = "ask for a different one without repeating it, before\nyou show a slug or a path"
-        self.assertIn("If the study_id the user gives identifies a participant", plan)
-        self.assertIn(ask, plan)
-        self.assertLess(plan.index(ask), plan.index("Slug normalized to"))
+        check = (
+            "If the study_id the user gives holds data about an individual participant\n"
+            '(see "Participant data check" under PERSIST), ask for a different one without\n'
+            "repeating it, before you show a slug or a path.\n"
+        )
+        self.assertEqual(plan.count(check), 1)
+        for shown in ("Slug normalized to", "I'll store study state at"):
+            self.assertLess(plan.index(check), plan.index(shown), shown)
 
     def test_resume_still_loads_the_full_context(self):
+        # The whole list: PERSIST rewrites the file, so nothing may be skipped.
         resume = self.section("agents/study_manager_agent.md",
-                              "**Build resume context:**",
-                              "**Confirm to user (one line):**")
-        self.assertIn(
+                              "**Build resume context:**\n\n",
+                              "\n\nTake the current `ethics_status`")
+        self.assertEqual(
+            resume + "\n",
             "Read into your working memory:\n"
             "- All frontmatter (full)\n"
             "- Protocol Summary section (full)\n"
-            "- Ethics Checklist Status YAML block (full",
-            resume,
+            "- Ethics Checklist Status YAML block (full — includes both the `items` list AND the `irb` block; both are required to derive `ethics_status` correctly)\n"
+            "- `track_summary` block (full — all structured fields plus narrative if present)\n"
+            "- The last 5 entries from TRACK Log `events` (NOT the full log; full log\n"
+            "  stays on disk for audit — a multi-month study can accumulate hundreds\n"
+            "  of events, which would blow context on every resume)\n",
         )
-        self.assertIn("- `track_summary` block (full", resume)
-        self.assertIn("- The last 5 entries from TRACK Log `events` (NOT the full log", resume)
 
     def test_skill_rule_6_allows_the_artifact_read_only(self):
         rule_6 = next(line for line in read("SKILL.md").splitlines()
                       if line.startswith("| 6 | Never read raw participant data"))
-        self.assertIn(
+        self.assertTrue(rule_6.endswith(
+            "after the checks in `agents/code_runner_agent.md`. "
             "`manage` can load such data when it reads a study state artifact "
-            "that already holds it, and never adds more to the artifact",
-            rule_6,
-        )
+            "that already holds it, and never adds more to the artifact (see "
+            '"Participant data check" in `agents/study_manager_agent.md`) |'
+        ), rule_6)
 
 
 class HandoffTextTest(unittest.TestCase):
