@@ -432,6 +432,9 @@ Worked examples:
 5. User says "IRB approved, here's the protocol number" → write (ethics
    transition + category-based reconfirmation triggered, see "IRB approval
    reconfirmation set" above)
+6. User reports only one participant's data ("P007 scored 82") → no write;
+   tell the user what kind of data was left out (see "Participant data
+   check" above)
 <!-- /INLINE-FROM-SPEC: State-changing turn rule -->
 
 ## Out-of-scope behaviors

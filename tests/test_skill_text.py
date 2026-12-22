@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Text checks: rules that later doc edits must not silently remove."""
+import re
 import unittest
 from pathlib import Path
 
@@ -115,8 +116,19 @@ class ParticipantDataCheckTest(unittest.TestCase):
             with self.subTest(path=path):
                 section = self.section(path, start, end)
                 self.assertEqual(section.count(self.CHECK), 1)
-                self.assertLess(section.index(self.CHECK),
-                                section.index("The user provides a new fact"))
+                # Only the sync comments may come before the check.
+                rules = re.sub(r"<!--.*?-->", "", section, flags=re.DOTALL)
+                self.assertTrue(rules.lstrip().startswith(self.CHECK))
+
+    def test_same_participant_data_example_in_all_three_turn_rules(self):
+        example = (
+            '6. User reports only one participant\'s data ("P007 scored 82") → no write;\n'
+            '   tell the user what kind of data was left out (see "Participant data\n'
+            '   check" above)\n'
+        )
+        for path, start, end in self.SECTIONS:
+            with self.subTest(path=path):
+                self.assertEqual(self.section(path, start, end).count(example), 1)
 
     def test_plan_checks_the_study_id_before_showing_it(self):
         plan = self.section("agents/study_manager_agent.md",
@@ -150,12 +162,17 @@ class ParticipantDataCheckTest(unittest.TestCase):
     def test_skill_rule_6_allows_the_artifact_read_only(self):
         rule_6 = next(line for line in read("SKILL.md").splitlines()
                       if line.startswith("| 6 | Never read raw participant data"))
-        self.assertTrue(rule_6.endswith(
-            "after the checks in `agents/code_runner_agent.md`. "
-            "`manage` can load such data when it reads a study state artifact "
-            "that already holds it, and never adds more to the artifact (see "
-            '"Participant data check" in `agents/study_manager_agent.md`) |'
-        ), rule_6)
+        # The whole row, so that an added exception fails.
+        self.assertEqual(
+            rule_6,
+            '| 6 | Never read raw participant data into the conversation '
+            '— track metadata only (counts, rates). `run` can start the '
+            "user's own script on such data after the checks in "
+            '`agents/code_runner_agent.md`. `manage` can load such data '
+            'when it reads a study state artifact that already holds it, '
+            'and never adds more to the artifact (see "Participant data '
+            'check" in `agents/study_manager_agent.md`) |',
+        )
 
 
 class HandoffTextTest(unittest.TestCase):
