@@ -341,6 +341,18 @@ place agents should look for the IRB-approval reconfirmation rule.
 ### State-changing turn rule
 
 <!-- ALSO-INLINED-IN: references/study_state_protocol.md "State-changing turn rule" section -->
+**Participant data check (do this first).** Before you decide whether the
+turn is state-changing, leave data about individual participants out of what
+you would add to the artifact: their words or answers, names, contact
+details, participant IDs, and individual scores. Study-level counts and
+problems with running the study may stay. Then decide from what is left. If
+nothing is left, do not write, even for a TRACK note or when in doubt. Each
+time you leave something out, tell the user what kind of data it was, without
+repeating it. If a required field would hold such data, such as a `study_id`
+that is a participant's ID, ask the user for another value before you write.
+The check covers new content only: update fields as usual, and do not remove
+or rewrite earlier entries because of it.
+
 The agent writes to the artifact only on **state-changing turns**. A turn is
 state-changing if any of these are true:
 

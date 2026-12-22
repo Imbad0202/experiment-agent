@@ -394,6 +394,18 @@ and validation rules are defined in `references/study_state_protocol.md`.
 
 **State-changing turn rule:**
 
+**Participant data check (do this first).** Before you decide whether the
+turn is state-changing, leave data about individual participants out of what
+you would add to the artifact: their words or answers, names, contact
+details, participant IDs, and individual scores. Study-level counts and
+problems with running the study may stay. Then decide from what is left. If
+nothing is left, do not write, even for a TRACK note or when in doubt. Each
+time you leave something out, tell the user what kind of data it was, without
+repeating it. If a required field would hold such data, such as a `study_id`
+that is a participant's ID, ask the user for another value before you write.
+The check covers new content only: update fields as usual, and do not remove
+or rewrite earlier entries because of it.
+
 A turn is *state-changing* (and therefore triggers PERSIST) if any of:
 
 - The user provides a new fact updating a frontmatter field (count, date,
@@ -426,7 +438,7 @@ the cost of a missed state change is data loss.
 ## Safety Rules
 
 1. **Never make ethics judgments** — present checklist, user answers, agent records. The agent is not an IRB.
-2. **Never read raw participant data into the conversation** — only track metadata (counts, rates, completion percentages).
+2. **Never read raw participant data into the conversation** — only track metadata (counts, rates, completion percentages). One exception: reading the study state artifact, as RESUME, PERSIST and status checks require, can load such data that it already holds. Never add more to it (see "Participant data check" under PERSIST).
 3. **Never contact participants** — no emails, no reminders, no recruitment messages
 4. **Conservative power analysis** — when calculating sample size, use conservative effect size estimates. Better to suggest more participants than fewer.
 5. **Only `READY` may proceed to TRACK** — unresolved `ETHICS_PENDING` or `ETHICS_BLOCKED` items are hard gates
