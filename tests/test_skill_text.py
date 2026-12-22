@@ -96,12 +96,24 @@ class ParticipantDataCheckTest(unittest.TestCase):
         ("agents/study_manager_agent.md",
          "**State-changing turn rule:**", "## Safety Rules"),
         ("references/study_state_protocol.md",
-         "<!-- INLINE-FROM-SPEC: State-changing turn rule -->",
+         "\n## State-changing turn rule\n",
          "<!-- /INLINE-FROM-SPEC: State-changing turn rule -->"),
         ("docs/specs/2026-05-02-session-resume-design.md",
-         "### State-changing turn rule",
+         "\n### State-changing turn rule\n",
          "<!-- /ALSO-INLINED-IN: State-changing turn rule -->"),
     )
+
+    # The only text that may come before the check in each section.
+    SYNC_COMMENTS = {
+        "agents/study_manager_agent.md": "",
+        "references/study_state_protocol.md":
+            "<!-- INLINE-FROM-SPEC: State-changing turn rule -->\n"
+            "<!-- spec source: docs/specs/2026-05-02-session-resume-design.md "
+            '"State-changing turn rule" section -->',
+        "docs/specs/2026-05-02-session-resume-design.md":
+            "<!-- ALSO-INLINED-IN: references/study_state_protocol.md "
+            '"State-changing turn rule" section -->',
+    }
 
     def section(self, path, start, end):
         text = read(path)
@@ -115,8 +127,18 @@ class ParticipantDataCheckTest(unittest.TestCase):
             with self.subTest(path=path):
                 section = self.section(path, start, end)
                 self.assertEqual(section.count(self.CHECK), 1)
-                self.assertLess(section.index(self.CHECK),
-                                section.index("The user provides a new fact"))
+                before = section.split(self.CHECK, 1)[0]
+                self.assertEqual(before.strip(), self.SYNC_COMMENTS[path])
+
+    def test_same_participant_data_example_in_all_three_turn_rules(self):
+        example = (
+            '6. User reports data about a participant and nothing else ("P007 scored\n'
+            '   82") → no write; tell the user what kind of data was left out (see\n'
+            '   "Participant data check" above)\n'
+        )
+        for path, start, end in self.SECTIONS:
+            with self.subTest(path=path):
+                self.assertEqual(self.section(path, start, end).count(example), 1)
 
     def test_plan_checks_the_study_id_before_showing_it(self):
         plan = self.section("agents/study_manager_agent.md",
@@ -150,12 +172,17 @@ class ParticipantDataCheckTest(unittest.TestCase):
     def test_skill_rule_6_allows_the_artifact_read_only(self):
         rule_6 = next(line for line in read("SKILL.md").splitlines()
                       if line.startswith("| 6 | Never read raw participant data"))
-        self.assertTrue(rule_6.endswith(
-            "after the checks in `agents/code_runner_agent.md`. "
-            "`manage` can load such data when it reads a study state artifact "
-            "that already holds it, and never adds more to the artifact (see "
-            '"Participant data check" in `agents/study_manager_agent.md`) |'
-        ), rule_6)
+        # The whole row, so that an added exception fails.
+        self.assertEqual(
+            rule_6,
+            '| 6 | Never read raw participant data into the conversation '
+            '— track metadata only (counts, rates). `run` can start the '
+            "user's own script on such data after the checks in "
+            '`agents/code_runner_agent.md`. `manage` can load such data '
+            'when it reads a study state artifact that already holds it, '
+            'and never adds more to the artifact (see "Participant data '
+            'check" in `agents/study_manager_agent.md`) |',
+        )
 
 
 class HandoffTextTest(unittest.TestCase):

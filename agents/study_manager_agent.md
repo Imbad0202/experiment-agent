@@ -436,6 +436,9 @@ the cost of a missed state change is data loss.
 3. User says "actually our target is 200 not 150" → write (frontmatter change)
 4. User asks "how do you compute response rate?" → no write (process Q)
 5. User says "IRB approved, here's the protocol number" → write (ethics transition + category-based reconfirmation triggered, see `references/study_state_protocol.md` "IRB approval reconfirmation set")
+6. User reports data about a participant and nothing else ("P007 scored
+   82") → no write; tell the user what kind of data was left out (see
+   "Participant data check" above)
 
 ---
 
