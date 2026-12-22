@@ -381,9 +381,9 @@ Worked examples (in `references/study_state_protocol.md`):
 5. User says "IRB approved, here's the protocol number" → write (ethics
    transition + category-based reconfirmation triggered, see "Affected
    items on IRB approval" above)
-6. User reports only one participant's data ("P007 scored 82") → no write;
-   tell the user what kind of data was left out (see "Participant data
-   check" above)
+6. User reports data about a participant and nothing else ("P007 scored
+   82") → no write; tell the user what kind of data was left out (see
+   "Participant data check" above)
 <!-- /ALSO-INLINED-IN: State-changing turn rule -->
 
 ---

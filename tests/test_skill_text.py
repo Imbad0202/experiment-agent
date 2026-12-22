@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Text checks: rules that later doc edits must not silently remove."""
-import re
 import unittest
 from pathlib import Path
 
@@ -104,6 +103,17 @@ class ParticipantDataCheckTest(unittest.TestCase):
          "<!-- /ALSO-INLINED-IN: State-changing turn rule -->"),
     )
 
+    # The only text that may come before the check in each section.
+    SYNC_COMMENTS = {
+        "agents/study_manager_agent.md": "",
+        "references/study_state_protocol.md":
+            "<!-- spec source: docs/specs/2026-05-02-session-resume-design.md "
+            '"State-changing turn rule" section -->',
+        "docs/specs/2026-05-02-session-resume-design.md":
+            "<!-- ALSO-INLINED-IN: references/study_state_protocol.md "
+            '"State-changing turn rule" section -->',
+    }
+
     def section(self, path, start, end):
         text = read(path)
         self.assertEqual(text.count(start), 1, path)
@@ -116,15 +126,14 @@ class ParticipantDataCheckTest(unittest.TestCase):
             with self.subTest(path=path):
                 section = self.section(path, start, end)
                 self.assertEqual(section.count(self.CHECK), 1)
-                # Only the sync comments may come before the check.
-                rules = re.sub(r"<!--.*?-->", "", section, flags=re.DOTALL)
-                self.assertTrue(rules.lstrip().startswith(self.CHECK))
+                before = section.split(self.CHECK, 1)[0]
+                self.assertEqual(before.strip(), self.SYNC_COMMENTS[path])
 
     def test_same_participant_data_example_in_all_three_turn_rules(self):
         example = (
-            '6. User reports only one participant\'s data ("P007 scored 82") → no write;\n'
-            '   tell the user what kind of data was left out (see "Participant data\n'
-            '   check" above)\n'
+            '6. User reports data about a participant and nothing else ("P007 scored\n'
+            '   82") → no write; tell the user what kind of data was left out (see\n'
+            '   "Participant data check" above)\n'
         )
         for path, start, end in self.SECTIONS:
             with self.subTest(path=path):
