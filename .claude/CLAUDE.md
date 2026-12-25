@@ -8,17 +8,7 @@ A Claude Code skill for experiment execution, monitoring, statistical interpreta
 |-------|---------|-----------|
 | `experiment-agent` v1.2.0 | Execute + monitor experiments | run, manage, validate, plan |
 
-## Routing Rules
-
-1. **run vs manage**: run = code experiments (scripts, training, analysis). manage = human studies (surveys, interviews, field work). If unclear, ask user.
-2. **validate**: Works on results from any source — this agent's outputs, external files, or ARS pipeline data. Does statistical interpretation + optional reproducibility re-run.
-3. **plan**: Socratic dialogue to design experiments before running them. If user brings ARS Stage 1 output, pre-populates from RQ Brief and Methodology Blueprint.
-
-## ARS Integration
-
-- This skill works independently. No ARS dependency.
-- When used with ARS: all outputs include a Material Passport header modeled on Schema 9.
-- ARS requires zero modification. The user bridges manually.
+The skill is `SKILL.md` at the root of this repository. A session opened here does not load it by itself.
 
 ## Key Rules
 
